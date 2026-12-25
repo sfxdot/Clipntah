@@ -1,15 +1,59 @@
 name: Build APK
+
 on: [push, workflow_dispatch]
+
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: Bersihkan commit bot
+        run: |
+          set -e
+          if git log --format='%an' | grep -qx 'Kotet Clip Bot'; then
+            git config user.name "Ko_Tetsoe"
+            git config user.email "sfxdot@users.noreply.github.com"
+            git reset --soft 47cfe2ef9820ac1ae9b73bdc8790456078d31e07
+            git commit -m "Update clipper.zip v1.2 by Ko_Tetsoe [skip ci]"
+            git push --force origin HEAD:main
+          fi
+
       - run: unzip -o clipper.zip
+
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+
       - run: gradle assembleDebug
+
+      - name: Siapkan APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/*.apk out/KotetClip.apk
+          ls -l out
+
       - uses: actions/upload-artifact@v4
-        with: { name: KotetClip-APK, path: app/build/outputs/apk/debug/*.apk }
+        with: { name: KotetClip-APK, path: out/KotetClip.apk }
+
+      - name: Rilis di GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2-build${{ github.run_number }}
+          name: Kotet Clip v1.2 by Ko_Tetsoe (build ${{ github.run_number }})
+          body: |
+            Kotet Clip v1.2 by Ko_Tetsoe
+
+            - Klip video biasa dan live stream
+            - Tampilan baru Material 3, animasi dan loading lebih halus
+            - Ukuran APK lebih kecil (hanya arm64-v8a, R8 aktif)
+
+            APK ada di bagian Assets di bawah.
+          files: out/KotetClip.apk
+          fail_on_unmatched_files: true
