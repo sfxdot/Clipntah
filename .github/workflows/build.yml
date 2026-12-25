@@ -10,18 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-
-      - name: Bersihkan commit bot
-        run: |
-          set -e
-          if git log --format='%an' | grep -qx 'Kotet Clip Bot'; then
-            git config user.name "Ko_Tetsoe"
-            git config user.email "sfxdot@users.noreply.github.com"
-            git reset --soft 47cfe2ef9820ac1ae9b73bdc8790456078d31e07
-            git commit -m "Update clipper.zip v1.2 by Ko_Tetsoe [skip ci]"
-            git push --force origin HEAD:main
-          fi
 
       - run: unzip -o clipper.zip
 
