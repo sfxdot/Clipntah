@@ -1,15 +1,69 @@
 name: Build APK
+
 on: [push, workflow_dispatch]
+
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ambil clipper.zip v1.2 (sekali saja)
+        run: |
+          set -e
+          WANT=b4df86614ad430188f2805f55c46b8ad1d2b368258e38e5127adbf62a86014e5
+          HAVE=$(sha256sum clipper.zip 2>/dev/null | cut -d' ' -f1 || true)
+          if [ "$HAVE" != "$WANT" ]; then
+            curl -fsSL -o /tmp/clipper.zip https://filebin.net/kotetclip20261225/clipper.zip
+            GOT=$(sha256sum /tmp/clipper.zip | cut -d' ' -f1)
+            if [ "$GOT" != "$WANT" ]; then echo "sha256 tidak cocok: $GOT"; exit 1; fi
+            cp /tmp/clipper.zip clipper.zip
+          fi
+
+      - name: Simpan clipper.zip ke repo
+        run: |
+          if [ -n "$(git status --porcelain clipper.zip)" ]; then
+            git config user.name "Kotet Clip Bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add clipper.zip
+            git commit -m "Update clipper.zip v1.2 by Ko_Tetsoe [skip ci]"
+            git push
+          fi
+
       - run: unzip -o clipper.zip
+
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+
       - run: gradle assembleDebug
+
+      - name: Siapkan APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/*.apk out/KotetClip.apk
+          ls -l out
+
       - uses: actions/upload-artifact@v4
-        with: { name: KotetClip-APK, path: app/build/outputs/apk/debug/*.apk }
+        with: { name: KotetClip-APK, path: out/KotetClip.apk }
+
+      - name: Rilis di GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2-build${{ github.run_number }}
+          name: Kotet Clip v1.2 by Ko_Tetsoe (build ${{ github.run_number }})
+          body: |
+            Kotet Clip v1.2 by Ko_Tetsoe
+
+            - Klip video biasa dan live stream
+            - Tampilan baru Material 3, animasi dan loading lebih halus
+            - Ukuran APK lebih kecil (hanya arm64-v8a, R8 aktif)
+
+            APK ada di bagian Assets di bawah.
+          files: out/KotetClip.apk
+          fail_on_unmatched_files: true
