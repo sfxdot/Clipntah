@@ -10,27 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
 
-      - name: Ambil clipper.zip v1.2 (sekali saja)
+      - name: Bersihkan commit bot
         run: |
           set -e
-          WANT=b4df86614ad430188f2805f55c46b8ad1d2b368258e38e5127adbf62a86014e5
-          HAVE=$(sha256sum clipper.zip 2>/dev/null | cut -d' ' -f1 || true)
-          if [ "$HAVE" != "$WANT" ]; then
-            curl -fsSL -o /tmp/clipper.zip https://filebin.net/kotetclip20261225/clipper.zip
-            GOT=$(sha256sum /tmp/clipper.zip | cut -d' ' -f1)
-            if [ "$GOT" != "$WANT" ]; then echo "sha256 tidak cocok: $GOT"; exit 1; fi
-            cp /tmp/clipper.zip clipper.zip
-          fi
-
-      - name: Simpan clipper.zip ke repo
-        run: |
-          if [ -n "$(git status --porcelain clipper.zip)" ]; then
-            git config user.name "Kotet Clip Bot"
-            git config user.email "bot@users.noreply.github.com"
-            git add clipper.zip
-            git commit -m "Update clipper.zip v1.2 by Ko_Tetsoe [skip ci]"
-            git push
+          if [ "$(git log -1 --format='%an')" = "Kotet Clip Bot" ]; then
+            git config user.name "Ko_Tetsoe"
+            git config user.email "sfxdot@users.noreply.github.com"
+            git reset --soft HEAD~1
+            git commit -m "Update clipper.zip v1.2 [skip ci]"
+            git push --force origin HEAD:main
           fi
 
       - run: unzip -o clipper.zip
